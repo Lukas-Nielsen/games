@@ -1,6 +1,6 @@
 import { ActionIcon, Card, Drawer, Group, Portal, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconDice, IconMenu2, IconSparkleHighlight } from "@tabler/icons-react";
+import { IconCards, IconDice, IconMenu2, IconSparkleHighlight } from "@tabler/icons-react";
 import { FC } from "react";
 import { Link, Outlet, useParams } from "react-router";
 
@@ -17,6 +17,7 @@ const games: IGame[] = [
 	{ label: "Kniffel", value: "kniffel", icon: IconDice, description: "Klever knobeln - mit Köpfchen" },
 	{ label: "Kniffel Extreme", value: "kniffel-extreme", icon: IconDice, description: "Klever knobeln - mit Köpfchen" },
 	{ label: "Wizard", value: "wizard", icon: IconSparkleHighlight, description: "übe dich in der Kunst der Vorhersage!" },
+	{ label: "Uno Zero", value: "uno-zero", icon: IconCards, description: "Niedrig punkten, um hoch zu gewinnen!" },
 ];
 
 export const Layout = () => {

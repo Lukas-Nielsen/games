@@ -7,6 +7,7 @@ const pageMap: PageMap = {
 	kniffel: () => import("./pages/Kniffel"),
 	"kniffel-extreme": () => import("./pages/KniffelExtreme"),
 	wizard: () => import("./pages/Wizard"),
+	"uno-zero": () => import("./pages/UnoZero"),
 };
 
 export const PageSwitch = () => {

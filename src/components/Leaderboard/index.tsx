@@ -3,7 +3,11 @@ import { IconActivity, IconHourglassHigh, IconLaurelWreath, IconLaurelWreath1, I
 
 import { ScoreBase, useGame } from "../GameProvider";
 
-export const Leaderboard = <Score extends ScoreBase>() => {
+interface LeaderboardProps {
+	sortOrder?: "asc" | "desc";
+}
+
+export const Leaderboard = <Score extends ScoreBase>({ sortOrder = "desc" }: LeaderboardProps) => {
 	const { players, currentPlayerId, finished } = useGame<Score>();
 
 	const podium = [
@@ -15,8 +19,8 @@ export const Leaderboard = <Score extends ScoreBase>() => {
 	return (
 		<ScrollAreaAutosize mah="80vh">
 			<Stack mx="md">
-				{players
-					.sort((a, b) => b.score.total - a.score.total)
+				{[...players]
+					.sort((a, b) => (sortOrder === "asc" ? a.score.total - b.score.total : b.score.total - a.score.total))
 					.map((player, index) => {
 						const active = currentPlayerId === player.id;
 						return (
