@@ -49,6 +49,7 @@ export const ScoreCard = () => {
 									`${num}er`,
 									<Select
 										key={form.key(`top.${word}`)}
+										autoFocus={num === 1}
 										placeholder={`${num}`}
 										data={optionsTop(num)}
 										{...form.getInputProps(`top.${word}`)}

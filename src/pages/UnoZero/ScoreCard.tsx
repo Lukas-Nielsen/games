@@ -42,6 +42,7 @@ export const ScoreCard = () => {
 						Runde {roundsPlayed + 1} von {TOTAL_ROUNDS}
 					</Text>
 					<NumberInput
+						autoFocus
 						label="Punkte dieser Runde"
 						description="Punkte der Karten, die nach Rundenende auf der Hand geblieben sind."
 						placeholder="0"

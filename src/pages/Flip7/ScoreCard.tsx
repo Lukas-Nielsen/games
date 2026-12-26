@@ -45,7 +45,7 @@ export const ScoreCard = () => {
 					<Text ta="center" size="sm">
 						Punkte dieser Runde
 					</Text>
-					<NumberInput label="Punkte" placeholder="0" allowDecimal={false} {...form.getInputProps("points")} />
+					<NumberInput autoFocus label="Punkte" placeholder="0" allowDecimal={false} {...form.getInputProps("points")} />
 					<ButtonGroup pos="sticky" bottom={0} style={{ zIndex: 100 }} my="md" w="100%">
 						<Button onClick={previousPlayer} w="100%" variant="default">
 							zurück

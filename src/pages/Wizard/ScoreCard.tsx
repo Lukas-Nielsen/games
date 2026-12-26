@@ -117,6 +117,7 @@ export const ScoreCard = () => {
 				{enteringBid ? (
 					<NumberInput
 						key={inputKey}
+						autoFocus
 						label="Vorhersage"
 						placeholder="0"
 						min={0}
@@ -129,6 +130,7 @@ export const ScoreCard = () => {
 				) : (
 					<NumberInput
 						key={inputKey}
+						autoFocus
 						label="Erhaltene Stiche"
 						placeholder="0"
 						min={0}

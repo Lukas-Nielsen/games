@@ -9,7 +9,7 @@ import { Score } from "./score";
 import { ScoreCard } from "./ScoreCard";
 
 export const Kniffel = () => {
-	const { currentPlayerId, finished, name, players } = useGame<Score>();
+	const { currentPlayerId, finished, name, players, roundsPlayed } = useGame<Score>();
 	const { game } = useParams();
 	const startNewGame = useStartNewGame({ gameName: "kniffel", modalName: "kniffel-new-game" });
 
@@ -29,7 +29,7 @@ export const Kniffel = () => {
 					<>
 						{finished && <Alert title="Partie beendet">Alle Spielblöcke sind ausgefüllt. Die Endplatzierung steht fest.</Alert>}
 						<SimpleGrid cols={{ base: 1, sm: finished ? 1 : 2 }}>
-							{currentPlayerId && !finished && <ScoreCard key={currentPlayerId} />}
+							{currentPlayerId && !finished && <ScoreCard key={`${currentPlayerId}-${roundsPlayed}`} />}
 							<Leaderboard<Score>
 								accentColor="orange"
 								getProgress={(player) => {
