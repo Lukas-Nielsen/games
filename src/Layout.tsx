@@ -18,6 +18,7 @@ const games: IGame[] = [
 	{ label: "Wizard", value: "wizard", icon: IconSparkleHighlight, description: "übe dich in der Kunst der Vorhersage!" },
 	{ label: "Uno Zero", value: "uno-zero", icon: IconCards, description: "Niedrig punkten, um hoch zu gewinnen!" },
 	{ label: "Flip 7", value: "flip-7", icon: IconCards, description: "Punkte pro Runde erfassen und 200 Punkte erreichen!" },
+	{ label: "77", value: "77", icon: IconDice, description: "Rundenpunkte addieren – über 77 Punkte verliert man!" },
 ];
 
 export const Layout = () => {

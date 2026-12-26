@@ -10,6 +10,7 @@ const pageMap: Record<string, LazyExoticComponent<ComponentType>> = {
 	wizard: lazy(() => import("./pages/Wizard")),
 	"uno-zero": lazy(() => import("./pages/UnoZero")),
 	"flip-7": lazy(() => import("./pages/Flip7")),
+	"77": lazy(() => import("./pages/SeventySeven")),
 };
 
 export const GameNotFound = () => (
