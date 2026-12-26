@@ -8,13 +8,14 @@ interface StartNewGameOptions {
 	gameName: string;
 	modalName: keyof typeof registeredModals;
 	rotateStartPlayerAfterRounds?: number | null;
+	shouldBeFinished?: "all" | "one";
 }
 
-export const useStartNewGame = ({ gameName, modalName, rotateStartPlayerAfterRounds = null }: StartNewGameOptions) => {
+export const useStartNewGame = ({ gameName, modalName, rotateStartPlayerAfterRounds = null, shouldBeFinished = "all" }: StartNewGameOptions) => {
 	const { newGame, updateGame } = useGame<ScoreBase>();
 
 	return () => {
-		newGame("all", rotateStartPlayerAfterRounds);
+		newGame(shouldBeFinished, rotateStartPlayerAfterRounds);
 		updateGame({ name: gameName });
 		modals.openContextModal({
 			modal: modalName,
