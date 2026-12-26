@@ -101,10 +101,10 @@ export const ScoreCard = () => {
 								[
 									"Zwei Dreier",
 									<Select
-										key={form.key(`bottom.twoThrees`)}
+										key={form.key(`bottom.twoTriplets`)}
 										data={[0, 45]}
 										placeholder="45"
-										{...form.getInputProps(`bottom.twoThrees`)}
+										{...form.getInputProps(`bottom.twoTriplets`)}
 									/>,
 								],
 								[

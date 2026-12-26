@@ -1,29 +1,16 @@
-import { lazy, useEffect } from "react";
-import { HashRouter, Route, Routes, useNavigate } from "react-router";
+import { HashRouter, Navigate, Route, Routes } from "react-router";
 
 import { Layout } from "./Layout";
-
-const PageSwitch = lazy(() => import("./PageSwitch"));
-
-const Redirect = ({ to }: { to: string }) => {
-	const navigate = useNavigate();
-
-	useEffect(() => {
-		if (to) {
-			void navigate(to, { replace: true });
-		}
-	}, [to]);
-
-	return null;
-};
+import { GameNotFound, PageSwitch } from "./PageSwitch";
 
 const Main = () => {
 	return (
 		<HashRouter>
 			<Routes>
 				<Route path="/" element={<Layout />}>
-					<Route index element={<Redirect to="/kniffel" />} />
+					<Route index element={<Navigate to="/kniffel" replace />} />
 					<Route path=":game" element={<PageSwitch />} />
+					<Route path="*" element={<GameNotFound />} />
 				</Route>
 			</Routes>
 		</HashRouter>

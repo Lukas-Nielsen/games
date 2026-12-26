@@ -1,43 +1,62 @@
-import { ComponentType, useEffect, useState } from "react";
+import { Alert, Button, Container, Stack, Text } from "@mantine/core";
+import { Component, ComponentType, lazy, LazyExoticComponent, ReactNode, Suspense } from "react";
 import { useParams } from "react-router";
 
-type PageMap = Record<string, () => Promise<{ default: ComponentType<any> }>>;
+import { PageLoading } from "./components/PageLoading";
 
-const pageMap: PageMap = {
-	kniffel: () => import("./pages/Kniffel"),
-	"kniffel-extreme": () => import("./pages/KniffelExtreme"),
-	wizard: () => import("./pages/Wizard"),
-	"uno-zero": () => import("./pages/UnoZero"),
+const pageMap: Record<string, LazyExoticComponent<ComponentType>> = {
+	kniffel: lazy(() => import("./pages/Kniffel")),
+	"kniffel-extreme": lazy(() => import("./pages/KniffelExtreme")),
+	wizard: lazy(() => import("./pages/Wizard")),
+	"uno-zero": lazy(() => import("./pages/UnoZero")),
 };
+
+export const GameNotFound = () => (
+	<Container size="md" py="xl">
+		<Alert title="Spiel nicht gefunden" color="yellow">
+			Die angeforderte Spielseite existiert nicht. Öffne die Spieleübersicht und wähle ein verfügbares Spiel.
+		</Alert>
+	</Container>
+);
+
+class PageLoadErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+	state = { hasError: false };
+
+	static getDerivedStateFromError() {
+		return { hasError: true };
+	}
+
+	render() {
+		if (this.state.hasError) {
+			return (
+				<Container size="md" py="xl">
+					<Alert title="Spiel konnte nicht geladen werden" color="red">
+						<Stack gap="sm">
+							<Text>Prüfe deine Verbindung und lade die Seite erneut.</Text>
+							<Button onClick={() => window.location.reload()}>Seite neu laden</Button>
+						</Stack>
+					</Alert>
+				</Container>
+			);
+		}
+
+		return this.props.children;
+	}
+}
 
 export const PageSwitch = () => {
 	const { game } = useParams<{ game?: string }>();
-	const [Component, setComponent] = useState<ComponentType<any> | null>(null);
+	const Component = game ? pageMap[game] : undefined;
 
-	useEffect(() => {
-		if (!game) {
-			setComponent(null);
-			return;
-		}
-		if (!Object.prototype.hasOwnProperty.call(pageMap, game)) {
-			setComponent(null);
-			return;
-		}
-		const loader = pageMap[game];
-		if (typeof loader !== "function") {
-			setComponent(null);
-			return;
-		}
-		let cancelled = false;
-		void loader().then((mod) => {
-			if (!cancelled) setComponent(() => mod.default);
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, [game]);
+	if (!Component) return <GameNotFound />;
 
-	return Component ? <Component /> : null;
+	return (
+		<PageLoadErrorBoundary key={game}>
+			<Suspense fallback={<PageLoading />}>
+				<Component />
+			</Suspense>
+		</PageLoadErrorBoundary>
+	);
 };
 
 export default PageSwitch;

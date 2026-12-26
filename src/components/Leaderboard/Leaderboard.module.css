@@ -1,0 +1,7 @@
+.playerCard {
+	border-inline-start: 4px solid var(--leaderboard-accent);
+}
+
+.score {
+	white-space: nowrap;
+}

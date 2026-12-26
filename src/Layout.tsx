@@ -1,7 +1,6 @@
-import { ActionIcon, Card, Drawer, Group, Portal, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { ActionIcon, Button, Card, Drawer, Group, Portal, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconCards, IconDice, IconMenu2, IconSparkleHighlight } from "@tabler/icons-react";
-import { FC } from "react";
 import { Link, Outlet, useParams } from "react-router";
 
 import { IParams } from "./model/params";
@@ -10,7 +9,7 @@ interface IGame {
 	label: string;
 	value: string;
 	description: string;
-	icon: FC<any>;
+	icon: typeof IconDice;
 }
 
 const games: IGame[] = [
@@ -31,27 +30,52 @@ export const Layout = () => {
 
 	return (
 		<>
-			<Drawer position="left" size="100%" offset={8} opened={opened} onClose={close} title="Spieleübersicht" radius="md">
-				<SimpleGrid cols={{ xs: 1, sm: 2, md: 3, lg: 4, xl: 5 }}>
-					{games.map((game) => (
-						<Card
-							key={game.value}
-							bg={currentGame === game.value ? "cyan" : "gray"}
-							renderRoot={(props) => <Link {...props} to={`/${game.value}`} onClick={handleClick} />}
-						>
-							<Group wrap="nowrap">
-								<game.icon />
-								<Stack gap="0.25rem">
-									<Title order={3}>{game.label}</Title>
-									<Text>{game.description}</Text>
-								</Stack>
-							</Group>
-						</Card>
-					))}
-				</SimpleGrid>
+			<Drawer position="left" size="100%" offset={8} opened={opened} onClose={close} title="Spieleübersicht">
+				<nav aria-label="Spielauswahl">
+					<SimpleGrid role="list" cols={{ xs: 1, sm: 2, md: 3, lg: 4, xl: 5 }}>
+						{games.map((game) => (
+							<div role="listitem" key={game.value}>
+								<Card
+									bg={currentGame === game.value ? "cyan" : "gray"}
+									renderRoot={(props) => (
+										<Link
+											{...props}
+											to={`/${game.value}`}
+											onClick={handleClick}
+											aria-current={currentGame === game.value ? "page" : undefined}
+										/>
+									)}
+								>
+									<Group wrap="nowrap">
+										<game.icon />
+										<Stack gap="0.25rem">
+											<Title order={3}>{game.label}</Title>
+											<Text>{game.description}</Text>
+										</Stack>
+									</Group>
+								</Card>
+							</div>
+						))}
+					</SimpleGrid>
+				</nav>
 			</Drawer>
+			<Group hiddenFrom="sm" justify="flex-end" px="md" pt="md">
+				<Button type="button" variant="default" leftSection={<IconMenu2 size={18} />} aria-expanded={opened} onClick={open}>
+					Spiele
+				</Button>
+			</Group>
 			<Portal>
-				<ActionIcon onClick={open} pos="fixed" bottom="3rem" right="3rem" variant="filled" size="xl">
+				<ActionIcon
+					visibleFrom="sm"
+					aria-label="Spieleübersicht öffnen"
+					aria-expanded={opened}
+					onClick={open}
+					pos="fixed"
+					bottom="3rem"
+					right="3rem"
+					variant="filled"
+					size="xl"
+				>
 					<IconMenu2 size={32} />
 				</ActionIcon>
 			</Portal>

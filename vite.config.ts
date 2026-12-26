@@ -35,6 +35,9 @@ export default defineConfig({
 		printWidth: 150,
 	},
 	plugins: lazyPlugins(() => [react(), oxlintPlugin()]),
+	test: {
+		environment: "jsdom",
+	},
 	base: "/",
 	server: {
 		open: true,

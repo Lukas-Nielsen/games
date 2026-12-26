@@ -1,6 +1,8 @@
 import { useLocalStorage } from "@mantine/hooks";
 import { createContext, ReactNode, useContext } from "react";
 
+import { generateId } from "../../model/id";
+import { deserializeVersioned, isRecord, serializeVersioned } from "../../model/persistence";
 import { PlayerBase } from "../PlayerProvider";
 
 export interface ScoreBase {
@@ -20,6 +22,7 @@ export interface GameData<Score extends ScoreBase> {
 	shouldBeFinished: ShouldBeFinished;
 	rotateStartPlayerAfterRounds: number | null;
 	roundsPlayed: number;
+	roundsSinceRotation: number;
 }
 
 export interface Player<Score extends ScoreBase> extends PlayerBase {
@@ -29,7 +32,10 @@ export interface Player<Score extends ScoreBase> extends PlayerBase {
 }
 
 export interface GameProps {
-	name: string;
+	name?: string;
+	finished?: boolean;
+	roundsPlayed?: number;
+	roundsSinceRotation?: number;
 }
 
 export interface GameContextType<Score extends ScoreBase> extends GameData<Score> {
@@ -40,6 +46,7 @@ export interface GameContextType<Score extends ScoreBase> extends GameData<Score
 	nextPlayer: () => void;
 	previousPlayer: () => void;
 	setActivePlayer: (id: string) => void;
+	setPlayerOrder: (orderedPlayerIds: string[]) => void;
 	setStartingPlayer: (id: string | null) => void;
 	restart: () => void;
 	reset: () => void;
@@ -47,14 +54,12 @@ export interface GameContextType<Score extends ScoreBase> extends GameData<Score
 	updateGame: (props: GameProps) => void;
 }
 
-const GameContext = createContext<GameContextType<any> | null>(null);
+const GameContext = createContext<unknown>(null);
 
-interface ProviderProps<Score> {
+interface ProviderProps<Score extends ScoreBase> {
 	children: ReactNode;
 	initialValue?: Score;
 }
-
-export const generateId = () => Math.random().toString(36).substring(2, 9);
 
 const defaultGameState = <S extends ScoreBase>(): GameData<S> => ({
 	id: null,
@@ -66,12 +71,85 @@ const defaultGameState = <S extends ScoreBase>(): GameData<S> => ({
 	shouldBeFinished: "all",
 	rotateStartPlayerAfterRounds: null,
 	roundsPlayed: 0,
+	roundsSinceRotation: 0,
 });
+
+const isNullableString = (value: unknown): value is string | null => value === null || typeof value === "string";
+const isNonNegativeInteger = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;
+
+const isValidGameData = <Score extends ScoreBase>(value: unknown): value is GameData<Score> => {
+	if (!isRecord(value) || !Array.isArray(value.players)) return false;
+	if (!isNullableString(value.id) || !isNullableString(value.name)) return false;
+	if (!isNullableString(value.currentPlayerId) || !isNullableString(value.startingPlayerId)) return false;
+	if (typeof value.finished !== "boolean" || (value.shouldBeFinished !== "all" && value.shouldBeFinished !== "one")) return false;
+	if (
+		value.rotateStartPlayerAfterRounds !== null &&
+		(!Number.isInteger(value.rotateStartPlayerAfterRounds) || Number(value.rotateStartPlayerAfterRounds) < 0)
+	) {
+		return false;
+	}
+	if (!isNonNegativeInteger(value.roundsPlayed) || !isNonNegativeInteger(value.roundsSinceRotation)) return false;
+
+	const playerIds = new Set<string>();
+	for (const player of value.players) {
+		if (!isRecord(player) || typeof player.id !== "string" || typeof player.name !== "string") return false;
+		if (playerIds.has(player.id) || !isNonNegativeInteger(player.order) || !isNonNegativeInteger(player.originalOrder)) return false;
+		if (
+			!isRecord(player.score) ||
+			typeof player.score.total !== "number" ||
+			!Number.isFinite(player.score.total) ||
+			typeof player.score.finished !== "boolean"
+		) {
+			return false;
+		}
+		playerIds.add(player.id);
+	}
+
+	return (
+		(value.currentPlayerId === null || playerIds.has(value.currentPlayerId)) &&
+		(value.startingPlayerId === null || playerIds.has(value.startingPlayerId))
+	);
+};
+
+const migrateLegacyGameData = <Score extends ScoreBase>(value: unknown): GameData<Score> | null => {
+	if (!isRecord(value) || !Array.isArray(value.players)) return null;
+
+	const players = value.players.map((player, index) => {
+		if (!isRecord(player)) return null;
+		const order = isNonNegativeInteger(player.order) ? player.order : index;
+		return { ...player, order, originalOrder: isNonNegativeInteger(player.originalOrder) ? player.originalOrder : order };
+	});
+	if (players.some((player) => player === null)) return null;
+
+	const firstPlayer = value.players[0];
+	const firstPlayerId = isRecord(firstPlayer) && typeof firstPlayer.id === "string" ? firstPlayer.id : null;
+	const roundsPlayed = isNonNegativeInteger(value.roundsPlayed) ? value.roundsPlayed : 0;
+	const candidate = {
+		...value,
+		id: isNullableString(value.id) ? value.id : null,
+		name: isNullableString(value.name) ? value.name : null,
+		players,
+		currentPlayerId: isNullableString(value.currentPlayerId) ? value.currentPlayerId : firstPlayerId,
+		startingPlayerId: isNullableString(value.startingPlayerId) ? value.startingPlayerId : firstPlayerId,
+		finished: typeof value.finished === "boolean" ? value.finished : false,
+		shouldBeFinished: value.shouldBeFinished === "one" ? "one" : "all",
+		rotateStartPlayerAfterRounds:
+			value.rotateStartPlayerAfterRounds === null || isNonNegativeInteger(value.rotateStartPlayerAfterRounds)
+				? value.rotateStartPlayerAfterRounds
+				: null,
+		roundsPlayed,
+		roundsSinceRotation: isNonNegativeInteger(value.roundsSinceRotation) ? value.roundsSinceRotation : roundsPlayed,
+	};
+
+	return isValidGameData<Score>(candidate) ? candidate : null;
+};
 
 export function GameProvider<Score extends ScoreBase>({ children, initialValue }: ProviderProps<Score>) {
 	const [gameData, setGameData, clearGameData] = useLocalStorage<GameData<Score>>({
 		key: "current-game",
 		defaultValue: defaultGameState<Score>(),
+		serialize: (value) => serializeVersioned(value),
+		deserialize: (value) => deserializeVersioned(value, defaultGameState<Score>(), isValidGameData<Score>, migrateLegacyGameData<Score>),
 	});
 
 	const currentData = gameData ?? defaultGameState<Score>();
@@ -157,13 +235,15 @@ export function GameProvider<Score extends ScoreBase>({ children, initialValue }
 
 			let playersAfterRotation = prev.players;
 			let newCurrentId: string | null = nextActivePlayer?.id ?? null;
-			let nextRoundsPlayed = prev.roundsPlayed;
+			let nextRoundsPlayed = prev.roundsPlayed ?? 0;
+			let nextRoundsSinceRotation = prev.roundsSinceRotation ?? nextRoundsPlayed;
 
 			if (isRoundEnding && !shouldFinish) {
 				nextRoundsPlayed += 1;
+				nextRoundsSinceRotation += 1;
 
 				const targetRounds = prev.rotateStartPlayerAfterRounds;
-				const shouldRotate = targetRounds !== null && targetRounds > 0 && nextRoundsPlayed >= targetRounds;
+				const shouldRotate = targetRounds !== null && targetRounds > 0 && nextRoundsSinceRotation >= targetRounds;
 
 				if (shouldRotate) {
 					const count = sortedPlayers.length;
@@ -174,7 +254,7 @@ export function GameProvider<Score extends ScoreBase>({ children, initialValue }
 
 					const newFirst = playersAfterRotation.find((p) => p.order === 0);
 					newCurrentId = newFirst?.id ?? null;
-					nextRoundsPlayed = 0;
+					nextRoundsSinceRotation = 0;
 				} else {
 					const currentFirst = sortedPlayers.find((p) => p.order === 0);
 					newCurrentId = currentFirst?.id ?? null;
@@ -186,6 +266,7 @@ export function GameProvider<Score extends ScoreBase>({ children, initialValue }
 				players: playersAfterRotation,
 				currentPlayerId: newCurrentId,
 				roundsPlayed: nextRoundsPlayed,
+				roundsSinceRotation: nextRoundsSinceRotation,
 				finished: shouldFinish ? true : prev.finished,
 			};
 		});
@@ -211,6 +292,14 @@ export function GameProvider<Score extends ScoreBase>({ children, initialValue }
 		setGameData((prev) => ({ ...prev, currentPlayerId: id }));
 	};
 
+	const setPlayerOrder = (orderedPlayerIds: string[]) => {
+		const orderById = new Map(orderedPlayerIds.map((id, index) => [id, index]));
+		setGameData((prev) => ({
+			...prev,
+			players: prev.players.map((player) => ({ ...player, order: orderById.get(player.id) ?? player.order })),
+		}));
+	};
+
 	const setStartingPlayer = (id: string | null) => {
 		setGameData((prev) => ({ ...prev, startingPlayerId: id }));
 	};
@@ -234,6 +323,7 @@ export function GameProvider<Score extends ScoreBase>({ children, initialValue }
 				currentPlayerId: startingPlayer?.id ?? null,
 				finished: false,
 				roundsPlayed: 0,
+				roundsSinceRotation: 0,
 			};
 		});
 	};
@@ -262,6 +352,7 @@ export function GameProvider<Score extends ScoreBase>({ children, initialValue }
 		nextPlayer,
 		previousPlayer,
 		setActivePlayer,
+		setPlayerOrder,
 		setStartingPlayer,
 		updateGame,
 		restart,
@@ -274,8 +365,8 @@ export function GameProvider<Score extends ScoreBase>({ children, initialValue }
 
 export const useGame = <Score extends ScoreBase>(): GameContextType<Score> => {
 	const context = useContext(GameContext);
-	if (!context) {
+	if (context === null) {
 		throw new Error("useGame must be used within a GameProvider");
 	}
-	return context;
+	return context as GameContextType<Score>;
 };

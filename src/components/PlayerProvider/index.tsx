@@ -1,6 +1,9 @@
 import { useLocalStorage } from "@mantine/hooks";
 import { createContext, ReactNode, useContext } from "react";
 
+import { generateId } from "../../model/id";
+import { deserializeVersioned, isRecord, serializeVersioned } from "../../model/persistence";
+
 export interface PlayerData {
 	players: PlayerBase[];
 }
@@ -15,7 +18,7 @@ export interface GameProps {
 }
 
 export interface PlayerContextType extends PlayerData {
-	addPlayer: (name: string) => void;
+	addPlayer: (name: string) => boolean;
 	removePlayer: (id: string) => void;
 }
 
@@ -25,34 +28,55 @@ interface ProviderProps {
 	children: ReactNode;
 }
 
-export const generateId = () => Math.random().toString(36).substring(2, 9);
-
 const defaultPlayerState = (): PlayerData => ({
 	players: [],
 });
+
+export const getPlayerNameError = (name: string, players: readonly PlayerBase[]): string | null => {
+	const normalizedName = name.trim();
+	if (!normalizedName) return "Bitte gib einen Namen ein.";
+
+	const normalizedKey = normalizedName.normalize("NFKC").toLocaleLowerCase();
+	if (players.some((player) => player.name.trim().normalize("NFKC").toLocaleLowerCase() === normalizedKey)) {
+		return "Dieser Spielername ist bereits vorhanden.";
+	}
+
+	return null;
+};
+
+const isPlayerData = (value: unknown): value is PlayerData => {
+	if (!isRecord(value) || !Array.isArray(value.players)) return false;
+	const ids = new Set<string>();
+	for (const player of value.players) {
+		if (!isRecord(player) || typeof player.id !== "string" || typeof player.name !== "string" || ids.has(player.id)) return false;
+		ids.add(player.id);
+	}
+	return true;
+};
+
+const migrateLegacyPlayerData = (value: unknown): PlayerData | null => (isPlayerData(value) ? value : null);
 
 export function PlayerProvider({ children }: ProviderProps) {
 	const [playerData, setPlayerData] = useLocalStorage<PlayerData>({
 		key: "players",
 		defaultValue: defaultPlayerState(),
+		serialize: (value) => serializeVersioned(value),
+		deserialize: (value) => deserializeVersioned(value, defaultPlayerState(), isPlayerData, migrateLegacyPlayerData),
 	});
 
 	const currentData = playerData ?? defaultPlayerState();
 
-	const addPlayer = (name: string) => {
+	const addPlayer = (rawName: string): boolean => {
+		const name = rawName.trim();
+		if (getPlayerNameError(name, currentData.players)) return false;
+
 		setPlayerData((prev) => {
-			let players: PlayerBase[];
-
-			if (prev.players && prev.players.length !== 0) {
-				players = [...prev.players, { name, id: generateId() }];
-			} else {
-				players = [{ name, id: generateId() }];
-			}
-
+			if (getPlayerNameError(name, prev.players)) return prev;
 			return {
-				players: players,
+				players: [...prev.players, { name, id: generateId() }],
 			};
 		});
+		return true;
 	};
 
 	const removePlayer = (id: string) => {

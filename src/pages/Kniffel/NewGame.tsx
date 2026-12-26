@@ -1,15 +1,13 @@
-import { Button, Group, Stack } from "@mantine/core";
+import { Alert, Button, Group, Stack } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { ContextModalProps, modals } from "@mantine/modals";
-import { IconDeviceFloppy, IconPlus } from "@tabler/icons-react";
+import { ContextModalProps } from "@mantine/modals";
+import { IconDeviceFloppy } from "@tabler/icons-react";
 
-import { ChoosePlayers } from "../../components/ChoosePlayers";
-import { Player, useGame } from "../../components/GameProvider";
+import { ChoosePlayers, ChoosePlayersValues } from "../../components/ChoosePlayers";
+import { useGame } from "../../components/GameProvider";
 import { Score, ScoreDefault } from "./score";
 
-interface Form {
-	players: Omit<Player<Score>, "order" | "originalOrder">[];
-}
+type Form = ChoosePlayersValues<Score>;
 
 export const NewGame = ({ context, id }: ContextModalProps) => {
 	const { addPlayer } = useGame<Score>();
@@ -20,27 +18,22 @@ export const NewGame = ({ context, id }: ContextModalProps) => {
 	});
 
 	const handleSubmit = (values: Form) => {
+		if (values.players.length === 0) {
+			form.setFieldError("players", "Wähle mindestens einen Spieler aus.");
+			return;
+		}
+		form.setErrors({});
 		values.players.forEach((player) => addPlayer({ ...player }));
 		context.closeModal(id);
-	};
-
-	const handleNewPlayer = () => {
-		modals.openContextModal({
-			modal: "add-player",
-			innerProps: {},
-			title: "neuen Spieler hinzufügen",
-		});
 	};
 
 	return (
 		<Stack renderRoot={(props) => <form {...props} onSubmit={form.onSubmit(handleSubmit)} />}>
 			<ChoosePlayers defaultScore={ScoreDefault} form={form} />
+			{form.errors.players && <Alert color="red">{form.errors.players}</Alert>}
 			<Group justify="space-between">
-				<Button leftSection={<IconPlus />} onClick={handleNewPlayer}>
-					neuer Spieler
-				</Button>
-				<Button type="submit" leftSection={<IconDeviceFloppy />} color="lime">
-					starten
+				<Button type="submit" leftSection={<IconDeviceFloppy />}>
+					Spiel starten
 				</Button>
 			</Group>
 		</Stack>

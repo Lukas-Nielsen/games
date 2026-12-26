@@ -1,0 +1,11 @@
+.playerButton {
+	flex: 1;
+}
+
+.dragHandle {
+	cursor: grab;
+}
+
+.dragging {
+	cursor: grabbing;
+}
