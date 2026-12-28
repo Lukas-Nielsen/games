@@ -16,7 +16,8 @@ const games: IGame[] = [
 	{ label: "Kniffel", value: "kniffel", icon: IconDice, description: "Klever knobeln - mit Köpfchen" },
 	{ label: "Kniffel Extreme", value: "kniffel-extreme", icon: IconDice, description: "Klever knobeln - mit Köpfchen" },
 	{ label: "Wizard", value: "wizard", icon: IconSparkleHighlight, description: "übe dich in der Kunst der Vorhersage!" },
-	{ label: "Uno Zero", value: "uno-zero", icon: IconCards, description: "Niedrig punkten, um hoch zu gewinnen!" },
+	{ label: "UNO Zero", value: "uno-zero", icon: IconCards, description: "Niedrig punkten, um hoch zu gewinnen!" },
+	{ label: "UNO Flip", value: "uno-flip", icon: IconCards, description: "Erreiche 500 Punkte mit den Karten deiner Gegner!" },
 	{ label: "Flip 7", value: "flip-7", icon: IconCards, description: "Punkte pro Runde erfassen und 200 Punkte erreichen!" },
 	{ label: "77", value: "77", icon: IconDice, description: "Rundenpunkte addieren – über 77 Punkte verliert man!" },
 ];

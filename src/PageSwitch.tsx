@@ -9,6 +9,7 @@ const pageMap: Record<string, LazyExoticComponent<ComponentType>> = {
 	"kniffel-extreme": lazy(() => import("./pages/KniffelExtreme")),
 	wizard: lazy(() => import("./pages/Wizard")),
 	"uno-zero": lazy(() => import("./pages/UnoZero")),
+	"uno-flip": lazy(() => import("./pages/UnoFlip")),
 	"flip-7": lazy(() => import("./pages/Flip7")),
 	"77": lazy(() => import("./pages/SeventySeven")),
 };
