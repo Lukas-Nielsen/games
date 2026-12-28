@@ -48,6 +48,7 @@ export const Layout = () => {
 											aria-current={currentGame === game.value ? "page" : undefined}
 										/>
 									)}
+									h="100%"
 								>
 									<Group wrap="nowrap">
 										<game.icon />
