@@ -20,6 +20,7 @@ const games: IGame[] = [
 	{ label: "UNO Flip", value: "uno-flip", icon: IconCards, description: "Erreiche 500 Punkte mit den Karten deiner Gegner!" },
 	{ label: "Flip 7", value: "flip-7", icon: IconCards, description: "Punkte pro Runde erfassen und 200 Punkte erreichen!" },
 	{ label: "77", value: "77", icon: IconDice, description: "Rundenpunkte addieren – über 77 Punkte verliert man!" },
+	{ label: "Skyjo", value: "skyjo", icon: IconCards, description: "Niedrige Kartenwerte sammeln und unter 100 Punkten bleiben!" },
 ];
 
 export const Layout = () => {
